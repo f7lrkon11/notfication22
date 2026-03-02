@@ -1,0 +1,97 @@
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+
+local CONSTANTS = {
+	TARGET_TIME = os.time() + 1, 
+	SOUNDS = {
+		MAIN = "rbxassetid://1567119041", -- صوت الطبلة/الانفجار
+		SEC = "rbxassetid://139726388352120"
+	}
+}
+
+local Maid = {}
+Maid.__index = Maid
+
+function Maid.new()
+	return setmetatable({Tasks = {}}, Maid)
+end
+
+function Maid:Add(item)
+	table.insert(self.Tasks, item)
+end
+
+function Maid:Clean()
+	for _, item in ipairs(self.Tasks) do
+		if typeof(item) == "RBXScriptConnection" then
+			item:Disconnect()
+		elseif typeof(item) == "Instance" then
+			item:Destroy()
+		elseif type(item) == "function" then
+			task.spawn(item)
+		end
+	end
+	self.Tasks = {}
+end
+
+local App = {}
+App.__index = App
+
+function App.new()
+	local self = setmetatable({}, App)
+	self.Maid = Maid.new()
+	
+	local targetParent = (gethui and gethui()) or CoreGui
+	
+	self.Screen = Instance.new("ScreenGui")
+	self.Screen.Name = HttpService:GenerateGUID(false)
+	self.Screen.ResetOnSpawn = false
+	self.Screen.Parent = targetParent
+	self.Maid:Add(self.Screen)
+
+	self.Label = Instance.new("TextLabel")
+	self.Label.Size = UDim2.new(1, 0, 0, 120)
+	self.Label.Position = UDim2.new(0.5, 0, 0.5, 0)
+	self.Label.AnchorPoint = Vector2.new(0.5, 0.5)
+	self.Label.BackgroundTransparency = 1
+	self.Label.TextScaled = true
+	self.Label.Font = Enum.Font.Creepster 
+	self.Label.Text = "Botrixa Was here!" 
+	self.Label.TextColor3 = Color3.fromRGB(130, 0, 0) -- أحمر غامق بزيادة فخامة
+	self.Label.TextStrokeTransparency = 0.6
+	self.Label.Parent = self.Screen
+	
+	self.Sound1 = Instance.new("Sound")
+	self.Sound1.SoundId = CONSTANTS.SOUNDS.MAIN
+	self.Sound1.Volume = 1.5
+	self.Sound1.Parent = self.Screen
+	
+	self.BasePos = self.Label.Position
+	self.ShakeLevel = 2 -- هنا التعديل (اهتزاز خفيف جداً)
+	
+	self.Maid:Add(RunService.RenderStepped:Connect(function()
+		if self.ShakeLevel > 0 then
+			local x = math.random(-self.ShakeLevel, self.ShakeLevel)
+			local y = math.random(-self.ShakeLevel, self.ShakeLevel)
+			-- تحريك بسيط جداً
+			self.Label.Position = self.BasePos + UDim2.new(0, x, 0, y)
+		end
+	end))
+
+	return self
+end
+
+function App:Run()
+	task.wait(1) 
+	self.Sound1:Play()
+	
+	-- النص يختفي بهدوء بعد 4 ثواني
+	local tween = TweenService:Create(self.Label, TweenInfo.new(4, Enum.EasingStyle.Linear), {TextTransparency = 1})
+	tween.Completed:Connect(function()
+		self.Maid:Clean()
+	end)
+	tween:Play()
+end
+
+App.new():Run()
