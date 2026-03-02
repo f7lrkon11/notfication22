@@ -68,7 +68,7 @@ function App.new()
 	self.Sound1.Parent = self.Screen
 	
 	self.BasePos = self.Label.Position
-	self.ShakeLevel = 2 -- هنا التعديل (اهتزاز خفيف جداً)
+	self.ShakeLevel = 1 -- هنا التعديل (اهتزاز خفيف جداً)
 	
 	self.Maid:Add(RunService.RenderStepped:Connect(function()
 		if self.ShakeLevel > 0 then
@@ -87,7 +87,7 @@ function App:Run()
 	self.Sound1:Play()
 	
 	-- النص يختفي بهدوء بعد 4 ثواني
-	local tween = TweenService:Create(self.Label, TweenInfo.new(4, Enum.EasingStyle.Linear), {TextTransparency = 1})
+	local tween = TweenService:Create(self.Label, TweenInfo.new(1, Enum.EasingStyle.Linear), {TextTransparency = 1})
 	tween.Completed:Connect(function()
 		self.Maid:Clean()
 	end)
